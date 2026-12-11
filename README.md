@@ -94,7 +94,13 @@ Use `scripts/serve.py` rather than `python -m http.server`: the page reads the d
 - **What the minutes contain:** Cincinnati's minutes are *action* minutes, meaning the items, actions and votes. That's exactly what this indexes, item by item. Debate isn't in the minutes; it's only in the meeting videos (CitiCable and YouTube).
 - **The stats are a guide, not an official count.** Topic and department tags come from keyword matching, and "final passage" is recognized from Legistar's action names. Run the Data check after the first run and adjust `config/settings.json` if anything looks off.
 - **This is not an official City record.** The Clerk of Council keeps the official minutes.
-- If a daily run fails (for example, Legistar is down), the site keeps serving the previous day's data and the next run catches up.
+- If a daily run fails, the site keeps serving the previous day's data and the next run catches up.
+
+### If Legistar stops answering
+
+If Legistar is down or refuses requests, the nightly run puts the meetings database back as it was and carries on. Transcripts and AI summaries still update. The run finishes with a yellow warning instead of a red failure, and the next run picks up every meeting that changed in the meantime.
+
+If the error says **403** night after night, check the label the requests introduce themselves with first (`USER_AGENT` in `scripts/legistar.py`). In December 2026, Legistar began refusing labels containing "github" or a web address; a plain "juncta-lucent" got through. If the label isn't the problem, Legistar probably now wants a *token*: a long password for the data feed that some cities require. Cincinnati's would come from the Clerk of Council's office, or from Granicus, the company that runs Legistar. To use one, go to the repository's **Settings → Secrets and variables → Actions → New repository secret**. Name it `LEGISTAR_TOKEN` and paste the token. Nothing else needs to change: every Legistar request then carries the token, and it's never printed in the logs.
 
 ## Checks before publishing
 

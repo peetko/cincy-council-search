@@ -126,12 +126,30 @@ jobs:
       - name: Neighborhood map (saved copy, or fetched from OpenStreetMap)
         run: python scripts/fetch_neighborhoods.py
 
+      # If Legistar is down or refuses us (as after Granicus's outage in December 2026), put the
+      # meetings database back exactly as it was and carry on: transcripts and AI summaries don't
+      # need Legistar, and the next run picks up every meeting that changed in the meantime.
       - name: Collect meetings, agenda items and votes from Legistar
-        run: python scripts/collect.py
+        id: legistar
+        env:
+          LEGISTAR_TOKEN: ${{ secrets.LEGISTAR_TOKEN }}
+        run: |
+          if [ -f site/data/council.db ]; then cp site/data/council.db /tmp/council.db.before; fi
+          if python scripts/collect.py; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            # A full rebuild starts with no meetings at all, so there's nothing to fall back on.
+            if [ ! -f /tmp/council.db.before ]; then echo "::error::The full download from Legistar failed."; exit 1; fi
+            cp /tmp/council.db.before site/data/council.db
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Couldn't get new meetings from Legistar this run (see the error above). The site keeps its existing meetings; transcripts and AI summaries still update, and the next run catches up."
+          fi
 
       - name: Collect the full text of legislation
+        if: steps.legistar.outputs.ok == 'true'
         env:
           DOCS_MINUTES: ${{ inputs.docs_minutes || 25 }}
+          LEGISTAR_TOKEN: ${{ secrets.LEGISTAR_TOKEN }}
         run: |
           pip install --quiet pypdf
           # OCR for scanned legislation (reads text off page images). Refresh the package list
