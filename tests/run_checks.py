@@ -153,6 +153,30 @@ check(_m.get(12, (0,))[0] == 3, "video moments / item 2 placed at 'next up is it
 check(_m.get(13, (0,))[0] == 5, "video moments / an unnumbered item placed by its title words", str(_m))
 check(14 not in _m, "video moments / an item never mentioned gets no link", str(_m))
 
+# ---- 7. Legistar token: sent when set, never shown in error messages
+import http.server, threading  # noqa: E402
+import legistar  # noqa: E402 (imported by collect)
+_seen = []
+class _Refuse(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        _seen.append(self.path)
+        self.send_response(403); self.end_headers()
+    def log_message(self, *a):
+        pass
+_srv = http.server.HTTPServer(("127.0.0.1", 0), _Refuse)
+threading.Thread(target=_srv.serve_forever, daemon=True).start()
+_old = (legistar.API_BASE, legistar.TOKEN)
+legistar.API_BASE, legistar.TOKEN = f"http://127.0.0.1:{_srv.server_port}/v1", "s3cret+token/=="
+try:
+    legistar.get("events", {"$top": 1})
+    _err = ""
+except RuntimeError as e:
+    _err = str(e)
+legistar.API_BASE, legistar.TOKEN = _old
+_srv.shutdown()
+check(bool(_seen) and "token=s3cret%2Btoken%2F%3D%3D" in _seen[-1], "Legistar token / added to the request when set", str(_seen))
+check(_err.startswith("Legistar API error 403") and "s3cret" not in _err, "Legistar token / never printed in errors", _err)
+
 if failures:
     print(f"{len(failures)} check(s) FAILED ({passed} passed). Nothing is published until these pass:")
     for f in failures:

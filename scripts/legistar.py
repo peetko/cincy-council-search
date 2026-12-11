@@ -16,6 +16,10 @@ from common import SETTINGS
 API_BASE = os.environ.get("LEGISTAR_API_BASE", "https://webapi.legistar.com/v1").rstrip("/")
 CLIENT = SETTINGS["legistar_client"]
 PAUSE = float(os.environ.get("LEGISTAR_PAUSE", "0.15"))  # seconds between requests
+# Some cities make Legistar ask for a token (a long password for the data feed). If Cincinnati
+# ever issues one, it goes in the LEGISTAR_TOKEN repository secret; without it, requests go
+# out as before. The token is never printed: error messages show the address without it.
+TOKEN = os.environ.get("LEGISTAR_TOKEN", "").strip()
 
 request_count = 0
 
@@ -25,6 +29,9 @@ def get(path, params=None):
     url = f"{API_BASE}/{CLIENT}/{path.lstrip('/')}"
     if params:
         url += "?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote, safe="$'(),:")
+    shown = url   # what error messages show
+    if TOKEN:
+        url += ("&" if "?" in url else "?") + "token=" + urllib.parse.quote(TOKEN, safe="")
     delay = 2.0
     for attempt in range(6):
         try:
@@ -39,13 +46,19 @@ def get(path, params=None):
                 time.sleep(delay)
                 delay *= 2
                 continue
-            raise RuntimeError(f"Legistar API error {e.code} for {url}") from e
+            hint = ""
+            if e.code in (401, 403):
+                hint = (" (Legistar refused the request. If this lasts, Cincinnati may now require an API token:"
+                        " see 'If Legistar stops answering' in the README.)" if not TOKEN else
+                        " (Legistar refused the request even with the LEGISTAR_TOKEN secret: the token may be"
+                        " wrong or expired.)")
+            raise RuntimeError(f"Legistar API error {e.code} for {shown}{hint}") from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if attempt < 5:
                 time.sleep(delay)
                 delay *= 2
                 continue
-            raise RuntimeError(f"Could not reach Legistar API: {url}") from e
+            raise RuntimeError(f"Could not reach Legistar API: {shown}") from e
 
 
 def get_all(path, params=None, page_size=1000):

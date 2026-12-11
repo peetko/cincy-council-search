@@ -9,11 +9,16 @@ jobs:
       - name: Probe
         run: |
           set +e
-          probe() { echo "=== $1 | UA=$2"; curl -sS -A "$2" -H "Accept: application/json" -D - -o body.txt "$1" | head -20; echo "--- body:"; head -c 600 body.txt; echo; echo; }
-          probe "https://webapi.legistar.com/v1/cincinnatioh/events?\$top=1" "juncta-lucent (github.com)"
-          probe "https://webapi.legistar.com/v1/cincinnatioh/events?\$top=1" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-          probe "https://webapi.legistar.com/v1/cincinnatioh/bodies" "Mozilla/5.0"
-          probe "https://webapi.legistar.com/v1/seattle/events?\$top=1" "juncta-lucent (github.com)"
-          probe "https://webapi.legistar.com/v1/chicago/events?\$top=1" "juncta-lucent (github.com)"
-          probe "https://cincinnatioh.legistar.com/Calendar.aspx" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-          probe "https://cincinnatioh.legistar.com/Feed.ashx?M=Calendar&ID=0&GUID=0&Mode=All&Title=x" "Mozilla/5.0"
+          U="https://webapi.legistar.com/v1/cincinnatioh/events?\$top=1"
+          for ua in \
+            "Mozilla/5.0 (compatible; juncta-lucent/1.0; +https://peetko.github.io/cincy-council-search)" \
+            "Mozilla/5.0 (compatible; juncta-lucent/1.0)" \
+            "juncta-lucent/1.0 (+https://peetko.github.io/cincy-council-search)" \
+            "juncta-lucent" \
+            "Python-urllib/3.12" \
+            "curl/8.5.0" \
+            "Mozilla/5.0" ; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" -A "$ua" -H "Accept: application/json" "$U")
+            echo "$code  $ua"
+          done
+          echo "no User-Agent header: $(curl -sS -o /dev/null -w '%{http_code}' -H 'User-Agent:' "$U")"
