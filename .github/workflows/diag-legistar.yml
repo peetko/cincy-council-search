@@ -1,0 +1,19 @@
+name: Diagnose Legistar
+on:
+  push:
+    branches: [diag-legistar]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe
+        run: |
+          set +e
+          probe() { echo "=== $1 | UA=$2"; curl -sS -A "$2" -H "Accept: application/json" -D - -o body.txt "$1" | head -20; echo "--- body:"; head -c 600 body.txt; echo; echo; }
+          probe "https://webapi.legistar.com/v1/cincinnatioh/events?\$top=1" "juncta-lucent (github.com)"
+          probe "https://webapi.legistar.com/v1/cincinnatioh/events?\$top=1" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
+          probe "https://webapi.legistar.com/v1/cincinnatioh/bodies" "Mozilla/5.0"
+          probe "https://webapi.legistar.com/v1/seattle/events?\$top=1" "juncta-lucent (github.com)"
+          probe "https://webapi.legistar.com/v1/chicago/events?\$top=1" "juncta-lucent (github.com)"
+          probe "https://cincinnatioh.legistar.com/Calendar.aspx" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
+          probe "https://cincinnatioh.legistar.com/Feed.ashx?M=Calendar&ID=0&GUID=0&Mode=All&Title=x" "Mozilla/5.0"
