@@ -22,9 +22,10 @@ PAUSE = float(os.environ.get("LEGISTAR_PAUSE", "0.15"))  # seconds between reque
 TOKEN = os.environ.get("LEGISTAR_TOKEN", "").strip()
 # How requests introduce themselves. Since Granicus's outage in December 2026, Legistar's firewall
 # answers "Access Denied" (403) to labels containing "github" or a web address, and to the
-# default labels of Python and curl. A plain name gets through, so keep it plain (a check in
-# tests/run_checks.py makes sure it stays that way).
-USER_AGENT = "juncta-lucent"
+# default labels of Python and curl. Granicus support gives "GovMeetingsLegistarAPI" as the
+# approved label for scripts and says it's fine to share, so use that in case the filter ever
+# tightens to approved labels only. (A check in tests/run_checks.py keeps it plain.)
+USER_AGENT = "GovMeetingsLegistarAPI"
 
 request_count = 0
 
